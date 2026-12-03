@@ -51,7 +51,7 @@ a{color:inherit}
     <div id="ytPane">
       <label for="ytUrl">YouTube 網址</label>
       <input id="ytUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url">
-      <p class="hint">只擷取影片「已提供的字幕」，不下載影片或音訊。若影片沒有字幕、字幕受限制，或代理服務暫時不可用，就無法取得。</p>
+      <p class="hint">只讀取影片「已提供的字幕」，不下載影片或音訊。透過免費第三方字幕服務查詢；有使用頻率限制，若影片沒有字幕或服務暫時不可用，就無法取得。</p>
       <div style="height:16px"></div>
       <label for="ytLang">字幕語言</label>
       <select id="ytLang">
@@ -143,28 +143,34 @@ $('getCaption').onclick=async()=>{
   if(!id){say('請輸入有效的 YouTube 網址。');return;}
   $('getCaption').disabled=true;
   try{
-    say('正在查詢影片字幕…',15);
-    const listUrl=`https://www.youtube.com/api/timedtext?type=list&v=${encodeURIComponent(id)}`;
-    const xml=await proxyFetch(listUrl);
-    const tracks=parseTracks(xml);
-    if(!tracks.length) throw new Error('這部影片沒有可讀取的字幕軌，或 YouTube 不允許讀取。');
     const wanted=$('ytLang').value;
-    let track;
-    if(wanted==='auto') track=tracks.find(t=>t.lang==='zh-TW')||tracks.find(t=>t.lang==='zh')||tracks.find(t=>t.lang.startsWith('en'))||tracks[0];
-    else track=tracks.find(t=>t.lang===wanted)||tracks.find(t=>t.lang.startsWith(wanted));
-    if(!track) throw new Error('找不到所選語言的字幕。可改用自動選擇。');
-    say(`找到 ${track.lang} 字幕，正在取得內容…`,55);
-    const capUrl=`https://www.youtube.com/api/timedtext?lang=${encodeURIComponent(track.lang)}&v=${encodeURIComponent(id)}&fmt=json3${track.name?'&name='+encodeURIComponent(track.name):''}${track.kind==='asr'?'&kind=asr':''}`;
-    const raw=await proxyFetch(capUrl);
-    let text;
-    try{text=parseJson3(raw)}catch(e){
-      const doc=new DOMParser().parseFromString(raw,'text/xml');
-      text=[...doc.querySelectorAll('text')].map(n=>decodeEntities(n.textContent)).join('\n');
+    say('正在向免費字幕服務查詢影片…',20);
+    const params=new URLSearchParams({video_url:id});
+    if(wanted!=='auto') params.set('lang',wanted);
+    const response=await fetch('https://api.freetranscriptapi.com/v1/transcript?'+params.toString(),{
+      method:'GET',
+      headers:{'Accept':'application/json'}
+    });
+    let data;
+    try{data=await response.json();}catch(e){throw new Error('字幕服務回傳的資料無法讀取，請稍後再試。');}
+    if(!response.ok){
+      const apiMessage=data?.error?.message||data?.message||'字幕服務暫時無法處理請求。';
+      if(response.status===404) throw new Error('這部影片沒有可取得的字幕，或影片不存在。');
+      if(response.status===429) throw new Error('免費字幕服務目前流量已達上限，請稍後再試。');
+      throw new Error(apiMessage+'（HTTP '+response.status+'）');
     }
-    if(!text) throw new Error('字幕內容是空的，可能受到影片限制。');
-    setResult(text);done(`完成！取得 ${track.lang} 字幕。`);
-  }catch(e){say('無法取得字幕：'+e.message+'\n\n你可以改用「上傳音訊」功能，或確認影片是否有開啟字幕。');}
-  finally{$('getCaption').disabled=false;}
+    const lines=Array.isArray(data.transcript)?data.transcript:[];
+    const text=lines.map(line=>typeof line==='string'?line:(line.text||'')).filter(Boolean).join('\n').trim();
+    if(!text) throw new Error('服務沒有找到字幕。請確認影片有提供字幕，或改用「上傳音訊」功能。');
+    setResult(text);
+    const language=data.language?`（${data.language}）`:'';
+    done(`完成！已取得 YouTube 字幕${language}。`);
+  }catch(e){
+    const msg=e instanceof TypeError
+      ? '目前無法連線到免費字幕服務，可能是網路或瀏覽器跨來源限制。請稍後再試，或改用「上傳音訊」。'
+      : (e.message||String(e));
+    say('無法取得字幕：'+msg);
+  }finally{$('getCaption').disabled=false;}
 };
 
 let transcriber=null;
