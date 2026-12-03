@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171717">
+<title>影音逐字稿工作室</title>
+<style>
+:root{color-scheme:light;--bg:#f6f5f2;--panel:#fff;--ink:#20201f;--muted:#77756f;--line:#e8e6e1;--accent:#262626;--soft:#efeee9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:22px 16px 56px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px}
+.brand{font-size:14px;font-weight:750;letter-spacing:.04em}.tag{font-size:12px;color:#35684a;background:#e7f2e9;padding:6px 10px;border-radius:99px}
+h1{font-size:clamp(30px,7vw,44px);letter-spacing:-.05em;line-height:1.12;margin:0 0 12px}.lead{color:var(--muted);line-height:1.65;margin:0 0 26px;font-size:15px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 4px 18px #17171708}
+.tabs{display:flex;background:var(--soft);padding:4px;border-radius:12px;gap:4px;margin-bottom:18px}
+.tab{flex:1;border:0;background:transparent;padding:11px 8px;border-radius:9px;font-size:14px;color:var(--muted);font-weight:650}
+.tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 4px #00000012}
+label{display:block;font-size:13px;font-weight:700;margin:0 0 8px}
+input[type=url],select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:14px;font:inherit;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:#888}
+.hint{font-size:12px;color:var(--muted);line-height:1.55;margin:8px 0 0}
+.drop{border:1.5px dashed #cbc8c0;border-radius:14px;padding:25px 14px;text-align:center;background:#fbfaf8}
+.drop strong{display:block;margin:8px 0 4px}.drop input{max-width:100%;font-size:13px}
+.row{display:flex;gap:12px;align-items:center}.row>*{flex:1}
+button.primary{width:100%;border:0;background:var(--accent);color:#fff;border-radius:12px;padding:15px;font-size:15px;font-weight:750;margin-top:16px}
+button.secondary{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:10px 12px;font-weight:650}
+button:disabled{opacity:.42}
+.status{display:none;margin-top:14px;padding:12px;border-radius:12px;background:#f2f1ed;font-size:13px;line-height:1.55;white-space:pre-wrap}
+.status.show{display:block}.bar{height:5px;background:#e7e5df;border-radius:10px;overflow:hidden;margin-top:9px}.bar>i{display:block;height:100%;width:0;background:#333;transition:width .2s}
+textarea{min-height:260px;line-height:1.7;resize:vertical}
+.result-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.small{font-size:12px;color:var(--muted)}.hidden{display:none!important}
+details{font-size:13px;color:var(--muted);line-height:1.7}summary{color:var(--ink);font-weight:700;cursor:pointer}
+footer{font-size:12px;color:var(--muted);line-height:1.7;text-align:center;margin-top:28px}
+a{color:inherit}
+@media(min-width:600px){main{padding-top:34px}.panel{padding:22px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="brand">影音逐字稿工作室</div><div class="tag">免費・在裝置上處理</div></div>
+  <h1>把影音，變成文字。</h1>
+  <p class="lead">貼上 YouTube 連結取得現有字幕，或把音訊檔交給瀏覽器內的 AI 模型辨識。支援繁體中文與英文。</p>
+
+  <section class="panel">
+    <div class="tabs">
+      <button class="tab active" id="ytTab" type="button">YouTube 字幕</button>
+      <button class="tab" id="fileTab" type="button">上傳音訊</button>
+    </div>
+
+    <div id="ytPane">
+      <label for="ytUrl">YouTube 網址</label>
+      <input id="ytUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url">
+      <p class="hint">只擷取影片「已提供的字幕」，不下載影片或音訊。若影片沒有字幕、字幕受限制，或代理服務暫時不可用，就無法取得。</p>
+      <div style="height:16px"></div>
+      <label for="ytLang">字幕語言</label>
+      <select id="ytLang">
+        <option value="auto">自動選擇（優先繁體中文，其次英文）</option>
+        <option value="zh-TW">繁體中文</option>
+        <option value="zh">中文</option>
+        <option value="en">英文</option>
+        <option value="ja">日文</option>
+      </select>
+      <button class="primary" id="getCaption">取得 YouTube 字幕</button>
+    </div>
+
+    <div id="filePane" class="hidden">
+      <label for="audioFile">選擇音訊檔案</label>
+      <div class="drop">
+        <div style="font-size:27px">♫</div>
+        <strong>從 iPhone / iPad 檔案 App 選取</strong>
+        <p class="hint">建議 MP3、M4A、WAV；可嘗試其他瀏覽器支援的音訊格式。</p>
+        <input id="audioFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac">
+      </div>
+      <p class="hint">音訊會在你的裝置瀏覽器內辨識，不會上傳到本網站伺服器。第一次使用會下載 AI 模型（約數十至上百 MB），建議使用 Wi‑Fi。較長錄音可能耗時、耗電或因記憶體不足而失敗。</p>
+      <div style="height:16px"></div>
+      <label for="audioLang">辨識語言</label>
+      <select id="audioLang">
+        <option value="auto">自動辨識</option>
+        <option value="chinese">中文</option>
+        <option value="english">英文</option>
+        <option value="japanese">日文</option>
+      </select>
+      <button class="primary" id="transcribe">開始辨識音訊</button>
+    </div>
+
+    <div id="status" class="status" role="status" aria-live="polite">
+      <div id="statusText">準備中…</div><div class="bar"><i id="progress"></i></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="result-head"><div><strong>逐字稿</strong><div class="small" id="wordCount">結果會顯示在這裡</div></div><div class="row" style="flex:0 0 auto"><button class="secondary" id="copyBtn" type="button">複製</button><button class="secondary" id="saveBtn" type="button">下載 TXT</button></div></div>
+    <textarea id="result" placeholder="辨識完成後，逐字稿會出現在這裡。你也可以在此手動修改文字。"></textarea>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>免費版限制與隱私說明</summary>
+      <p>• YouTube：此功能只嘗試讀取影片字幕，不會把 YouTube 影片轉成音訊。部分影片沒有字幕或禁止第三方讀取，可能失敗。</p>
+      <p>• 音訊辨識：使用開源 Whisper 模型在瀏覽器本機執行。模型首次載入需要網路，之後可能由瀏覽器快取。iPhone/iPad 的效能及記憶體有限，長檔案可能無法完成。</p>
+      <p>• YouTube 字幕擷取透過公開 CORS 代理服務轉送請求；不要用於私人或敏感影片。音訊檔案辨識則在本機瀏覽器進行。</p>
+      <p>• 本網站沒有帳號、付費牆或 API Key，但第三方模型 CDN 與字幕代理的可用性不受本網站控制。</p>
+    </details>
+  </section>
+  <footer>建議使用最新版 Safari。若 iOS 因記憶體限制中斷，請先試較短的音訊片段。<br>逐字稿可能有錯字，重要內容請對照原始影音。</footer>
+</main>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const status = $('status'), statusText = $('statusText'), progress = $('progress');
+function say(msg,pct=null){status.classList.add('show');statusText.textContent=msg;if(pct!==null)progress.style.width=Math.max(0,Math.min(100,pct))+'%';}
+function done(msg){say(msg,100)}
+function setResult(text){$('result').value=text;$('wordCount').textContent=`${text.length.toLocaleString()} 個字元`;}
+function videoId(url){
+  try{
+    const u=new URL(url);
+    if(u.hostname.includes('youtu.be')) return u.pathname.slice(1);
+    if(u.hostname.includes('youtube.com')) return u.searchParams.get('v') || u.pathname.match(/\/(?:shorts|embed)\/([^/?]+)/)?.[1];
+  }catch(e){}
+  return null;
+}
+function parseTracks(xml){
+  const doc=new DOMParser().parseFromString(xml,'text/xml');
+  return [...doc.querySelectorAll('track')].map(t=>({lang:t.getAttribute('lang_code'),name:t.getAttribute('name')||'',kind:t.getAttribute('kind')||''}));
+}
+function decodeEntities(s){const t=document.createElement('textarea');t.innerHTML=s;return t.value;}
+function parseJson3(raw){
+  const data=JSON.parse(raw);
+  return (data.events||[]).map(e=>(e.segs||[]).map(s=>s.utf8||'').join('')).join('').replace(/\n{3,}/g,'\n\n').trim();
+}
+async function proxyFetch(url){
+  const proxy='https://corsproxy.io/?url='+encodeURIComponent(url);
+  const r=await fetch(proxy);
+  if(!r.ok) throw new Error('字幕服務暫時無法連線（HTTP '+r.status+'）');
+  return await r.text();
+}
+$('ytTab').onclick=()=>{$('ytTab').classList.add('active');$('fileTab').classList.remove('active');$('ytPane').classList.remove('hidden');$('filePane').classList.add('hidden');status.classList.remove('show');};
+$('fileTab').onclick=()=>{$('fileTab').classList.add('active');$('ytTab').classList.remove('active');$('filePane').classList.remove('hidden');$('ytPane').classList.add('hidden');status.classList.remove('show');};
+
+$('getCaption').onclick=async()=>{
+  const id=videoId($('ytUrl').value.trim());
+  if(!id){say('請輸入有效的 YouTube 網址。');return;}
+  $('getCaption').disabled=true;
+  try{
+    say('正在查詢影片字幕…',15);
+    const listUrl=`https://www.youtube.com/api/timedtext?type=list&v=${encodeURIComponent(id)}`;
+    const xml=await proxyFetch(listUrl);
+    const tracks=parseTracks(xml);
+    if(!tracks.length) throw new Error('這部影片沒有可讀取的字幕軌，或 YouTube 不允許讀取。');
+    const wanted=$('ytLang').value;
+    let track;
+    if(wanted==='auto') track=tracks.find(t=>t.lang==='zh-TW')||tracks.find(t=>t.lang==='zh')||tracks.find(t=>t.lang.startsWith('en'))||tracks[0];
+    else track=tracks.find(t=>t.lang===wanted)||tracks.find(t=>t.lang.startsWith(wanted));
+    if(!track) throw new Error('找不到所選語言的字幕。可改用自動選擇。');
+    say(`找到 ${track.lang} 字幕，正在取得內容…`,55);
+    const capUrl=`https://www.youtube.com/api/timedtext?lang=${encodeURIComponent(track.lang)}&v=${encodeURIComponent(id)}&fmt=json3${track.name?'&name='+encodeURIComponent(track.name):''}${track.kind==='asr'?'&kind=asr':''}`;
+    const raw=await proxyFetch(capUrl);
+    let text;
+    try{text=parseJson3(raw)}catch(e){
+      const doc=new DOMParser().parseFromString(raw,'text/xml');
+      text=[...doc.querySelectorAll('text')].map(n=>decodeEntities(n.textContent)).join('\n');
+    }
+    if(!text) throw new Error('字幕內容是空的，可能受到影片限制。');
+    setResult(text);done(`完成！取得 ${track.lang} 字幕。`);
+  }catch(e){say('無法取得字幕：'+e.message+'\n\n你可以改用「上傳音訊」功能，或確認影片是否有開啟字幕。');}
+  finally{$('getCaption').disabled=false;}
+};
+
+let transcriber=null;
+$('transcribe').onclick=async()=>{
+  const file=$('audioFile').files[0];
+  if(!file){say('請先選擇音訊檔案。');return;}
+  $('transcribe').disabled=true;
+  try{
+    say('載入 AI 語音模型中。第一次需要下載模型，請保持網路連線…',3);
+    const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+    env.allowLocalModels=false;env.useBrowserCache=true;env.backends.onnx.wasm.numThreads=1;
+    if(!transcriber){
+      transcriber=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny',{
+        progress_callback: p=>{
+          if(p.status==='progress') say(`下載模型：${p.file||''} ${Math.round(p.progress||0)}%`,Math.min(35,(p.progress||0)*.35));
+          else if(p.status==='done') say('模型載入完成，準備音訊…',38);
+        }
+      });
+    }
+    say('正在讀取音訊…',42);
+    const buf=await file.arrayBuffer();
+    const AC=window.AudioContext||window.webkitAudioContext;
+    const ctx=new AC();
+    const decoded=await ctx.decodeAudioData(buf);
+    const maxSeconds=45*60;
+    if(decoded.duration>maxSeconds) throw new Error('免費版單次建議不超過 45 分鐘，請先剪短音訊再上傳。');
+    const length=Math.ceil(decoded.duration*16000);
+    const mono=new Float32Array(length);
+    for(let ch=0;ch<decoded.numberOfChannels;ch++){
+      const source=decoded.getChannelData(ch);
+      for(let i=0;i<length;i++){
+        const pos=i*decoded.sampleRate/16000, a=Math.floor(pos), b=Math.min(a+1,source.length-1), frac=pos-a;
+        mono[i]+=(source[a]*(1-frac)+source[b]*frac)/decoded.numberOfChannels;
+      }
+    }
+    await ctx.close();
+    const lang=$('audioLang').value;
+    const opts={chunk_length_s:20,stride_length_s:4,return_timestamps:true};
+    if(lang!=='auto')opts.language=lang;
+    say('AI 正在辨識音訊。請保持此頁面開啟，速度取決於裝置效能…',50);
+    const result=await transcriber(mono,opts);
+    const text=result.chunks?.length?result.chunks.map(c=>c.text.trim()).filter(Boolean).join('\n'):result.text;
+    if(!text?.trim())throw new Error('沒有辨識出文字，請確認音訊清晰且格式受支援。');
+    setResult(text.trim());done('辨識完成！你可以複製或下載逐字稿。');
+  }catch(e){say('辨識失敗：'+(e.message||String(e))+'\n\n請確認檔案格式可由 Safari 解碼，或改用較短的 MP3 / M4A / WAV。若模型載入時失敗，可重新整理頁面再試。');}
+  finally{$('transcribe').disabled=false;}
+};
+$('copyBtn').onclick=async()=>{
+  const text=$('result').value;if(!text.trim())return;
+  try{await navigator.clipboard.writeText(text);say('已複製逐字稿。');}
+  catch(e){$('result').select();document.execCommand('copy');say('已嘗試複製逐字稿。');}
+};
+$('saveBtn').onclick=()=>{
+  const text=$('result').value;if(!text.trim())return;
+  const blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='影音逐字稿.txt';a.click();URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>
